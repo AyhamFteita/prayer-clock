@@ -633,11 +633,13 @@ var HIJRI_TABLE = [[1447,1,2025,6,26],[1447,2,2025,7,26],[1447,3,2025,8,24],[144
   // ---------------------------------------------------------------- status
   function renderStatus() {
     var el = $("status"), age = new Date().getTime() - WEATHER_OK;
-    var sound = unlocked ? "🔊 Adhan on" : "🔇 Adhan off — tap screen";
-    if (NOTE && new Date().getTime() - NOTE_AT < 600000) sound += " · " + esc(NOTE);
-    if (WEATHER_OK && (age > 90 * 60000 || WEATHER_AGE > 3 * 3600000)) { el.className = "status bad"; el.innerHTML = sound + " · weather not updating"; }
-    else if (!WEATHER_OK && new Date().getTime() - WEATHER_TRY > 60000) { el.className = "status bad"; el.innerHTML = sound + " · weather unavailable"; }
-    else { el.className = unlocked ? "status" : "status bad"; el.innerHTML = sound; }
+    // Only problems are shown here; nothing appears when everything is working.
+    var msgs = [];
+    if (NOTE && new Date().getTime() - NOTE_AT < 600000) msgs.push(esc(NOTE));
+    if (WEATHER_OK && (age > 90 * 60000 || WEATHER_AGE > 3 * 3600000)) msgs.push("weather not updating");
+    else if (!WEATHER_OK && new Date().getTime() - WEATHER_TRY > 60000) msgs.push("weather unavailable");
+    el.className = "status bad";
+    el.innerHTML = msgs.join(" · ");
   }
 
   newDay(new Date());
