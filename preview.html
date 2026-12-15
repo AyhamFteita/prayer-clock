@@ -41,8 +41,8 @@
   .p { overflow: hidden; }
   .p .en { font-size: 21px; white-space: nowrap; }
   .p .ar { display: block; font-size: 22px; color: #8a8f98; margin-top: 2px; }
-  .p .t { font-size: 46px; font-weight: 200; line-height: 1.05; margin-top: 6px; white-space: nowrap; }
-  .p .t .ap { display: block; font-size: 17px; font-weight: 300; line-height: 1.2; letter-spacing: 1px; }
+  .p .t { font-size: 40px; font-weight: 200; line-height: 1.15; margin-top: 6px; white-space: nowrap; }
+  .p .t .ap { font-size: 17px; font-weight: 300; margin-left: 3px; }
   .p.sunrise { background: transparent; }
   .p.sunrise .en, .p.sunrise .t { color: #8a8f98; }
   .p.passed .t, .p.passed .en { color: #6b7079; }
@@ -86,15 +86,15 @@
 
   /* Landscape has spare room below the countdowns: move that section down a bit. */
   @media (orientation: landscape) {
-    .bottom { margin-top: 34px; }
+    .bottom { margin-top: 46px; }
   }
   @media (orientation: portrait) {
     .screen { padding: 30px 26px 40px; }
     .day { padding: 4px 0; }
     .top { -webkit-flex-direction: column; flex-direction: column; }
     .weather { text-align: left; margin-top: 24px; }
-    .p .t { font-size: 34px; }
-    .p .t .ap { font-size: 15px; }
+    .p .t { font-size: 29px; }
+    .p .t .ap { font-size: 13px; margin-left: 2px; }
     .p .en { font-size: 17px; }
     .p .ar { font-size: 19px; }
     .p { margin-right: 6px; padding: 10px 3px 10px; }
