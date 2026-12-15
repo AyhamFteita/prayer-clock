@@ -14,7 +14,7 @@
          -webkit-font-smoothing: antialiased; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   .ar { font-family: "Geeza Pro", Arial, sans-serif; direction: rtl; unicode-bidi: embed; display: inline-block; }
   .muted { color: #8a8f98; }
-  .screen { position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 26px 32px 22px;
+  .screen { position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 26px 32px 40px;
             display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
   .row { display: -webkit-flex; display: flex; }
   .grow { -webkit-flex: 1; flex: 1; }
@@ -78,11 +78,13 @@
   #unlock .big { font-size: 64px; }
   #unlock .msg { font-size: 34px; font-weight: 300; margin-top: 10px; }
   #unlock .sub { font-size: 20px; color: #8a8f98; margin-top: 10px; }
-  #playing { display: none; position: absolute; left: 0; right: 0; bottom: 0; padding: 14px; font-size: 22px !important; text-align: center;
-             background: #d9b26f; color: #14100a; font-size: 20px; z-index: 5; }
+  #playing { display: none; position: absolute; left: 0; right: 0; bottom: 0; height: 30px; line-height: 30px; padding: 0 12px;
+             font-size: 16px; text-align: center; white-space: nowrap; overflow: hidden;
+             background: #d9b26f; color: #14100a; z-index: 5; }
 
   @media (orientation: portrait) {
-    .screen { padding: 30px 26px; }
+    .screen { padding: 30px 26px 40px; }
+    .day { padding: 4px 0; }
     .top { -webkit-flex-direction: column; flex-direction: column; }
     .weather { text-align: left; margin-top: 24px; }
     .p .t { font-size: 26px; }
