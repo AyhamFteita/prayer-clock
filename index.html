@@ -75,6 +75,16 @@
   #dim { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000; opacity: 0; pointer-events: none;
          -webkit-transition: opacity 3s; transition: opacity 3s; }
 
+  #setup { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #0b0f14; z-index: 20; text-align: center; }
+  #setup .sbox { position: absolute; top: 18%; left: 0; right: 0; padding: 0 30px; }
+  #setup .st { font-size: 44px; font-weight: 200; }
+  #setup .sm { font-size: 20px; color: #8a8f98; margin: 14px auto 28px; max-width: 460px; line-height: 1.4; }
+  #zip { font-family: inherit; font-size: 40px; font-weight: 300; width: 220px; padding: 10px 14px; text-align: center; letter-spacing: 6px;
+         color: #e9e4d8; background: #141a22; border: 1px solid #2a323d; border-radius: 12px; -webkit-appearance: none; outline: none; }
+  #zip::-webkit-input-placeholder { letter-spacing: 1px; color: #4a4f57; }
+  #zipBtn { display: block; width: 200px; margin: 22px auto 0; padding: 14px 0; font-size: 22px; border-radius: 30px; background: #d9b26f; color: #14100a; }
+  #zipMsg { margin-top: 18px; font-size: 18px; color: #c46a5a; min-height: 24px; }
+  .loc { cursor: pointer; }
   #unlock { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(5,8,12,0.92); text-align: center; z-index: 10; }
   #unlock .box { position: absolute; top: 50%; left: 0; right: 0; margin-top: -90px; }
   #unlock .big { font-size: 64px; }
@@ -138,6 +148,13 @@
 <div id="dim"></div>
 <div id="playing"></div>
 <div class="status" id="status"></div>
+<div id="setup"><div class="sbox">
+  <div class="st">Prayer Clock</div>
+  <div class="sm">Enter your ZIP code to set prayer times and weather for your area.</div>
+  <input id="zip" type="tel" maxlength="5" placeholder="ZIP code" autocomplete="off" autocorrect="off">
+  <div id="zipBtn">Save</div>
+  <div id="zipMsg">&nbsp;</div>
+</div></div>
 <div id="unlock"><div class="box">
   <div class="big">🔊</div>
   <div class="msg">Tap to turn on the adhan</div>
@@ -549,6 +566,9 @@ var HIJRI_TABLE = [[1447,1,2025,6,26],[1447,2,2025,7,26],[1447,3,2025,8,24],[144
   // playing) plays the adhan for the next prayer right away. The normal link is unaffected.
   var TEST_MODE = /[?&]test/.test(window.location.search);
   function onTap(e) {
+    for (var n = e && e.target; n && n !== document; n = n.parentNode) {
+      if (n.className && String(n.className).indexOf("loc") >= 0 && !playing) { openSetup(); if (e.preventDefault) e.preventDefault(); return; }
+    }
     if (!unlocked) {
       unlockAudio();
       if (e && e.preventDefault) e.preventDefault();
@@ -607,28 +627,109 @@ var HIJRI_TABLE = [[1447,1,2025,6,26],[1447,2,2025,7,26],[1447,3,2025,8,24],[144
     $("forecast").innerHTML = html;
   }
 
-  // Weather comes from weather.json on this same site. A GitHub Action refreshes it every
-  // 30 minutes, so the iPad never has to connect to a weather service itself (iOS 9 can't).
-  function refreshWeather() {
-    WEATHER_TRY = new Date().getTime();
-    getJSON("weather.json?_=" + WEATHER_TRY, function (d) {
-      if (!d || !d.current || !d.daily) return;
-      var S = SETTINGS, c = d.current, k = CODES[c.weather_code] || ["—", "🌡"], daily = [];
-      var today = new Date(), todayKey = today.getFullYear() + "-" + pad(today.getMonth() + 1) + "-" + pad(today.getDate());
-      for (var i = 0; i < d.daily.time.length && daily.length < 4; i++) {
-        if (d.daily.time[i] < todayKey) continue;   // skip days already past if the file is a bit old
-        var p = d.daily.time[i].split("-"), dt = new Date(+p[0], +p[1] - 1, +p[2]);
-        var dk = CODES[d.daily.weather_code[i]] || ["", "🌡"];
-        daily.push({ label: d.daily.time[i] === todayKey ? "Today" : DAYS[dt.getDay()].substr(0, 3), icon: dk[1],
-                     hi: Math.round(d.daily.temperature_2m_max[i]), lo: Math.round(d.daily.temperature_2m_min[i]),
-                     rain: d.daily.precipitation_probability_max[i] });
-      }
-      showWeather({ temp: Math.round(c.temperature_2m), text: k[0], icon: k[1], daily: daily,
-        meta: "Feels " + Math.round(c.apparent_temperature) + "° · " + c.relative_humidity_2m + "% · " +
-              Math.round(c.wind_speed_10m) + (S.fahrenheit ? " mph" : " km/h") });
-      WEATHER_AGE = d.fetched_at ? new Date().getTime() - d.fetched_at * 1000 : 0;
-    }, function () {});
+  // Weather. For the home location (the one weather.yml fetches), it comes from weather.json on
+  // this site, which even an iPad 2 can load. Anywhere else, the device asks Open-Meteo directly:
+  // that works on newer iPads/phones; on very old ones the weather area just says "unavailable".
+  var HOME = { lat: 29.675, lon: -95.705 };
+  function isHome() {
+    return Math.abs(SETTINGS.latitude - HOME.lat) < 0.35 && Math.abs(SETTINGS.longitude - HOME.lon) < 0.35;
   }
+  function useWeather(d) {
+    if (!d || !d.current || !d.daily) return noWeather();
+    var S = SETTINGS, c = d.current, k = CODES[c.weather_code] || ["—", "🌡"], daily = [];
+    var today = new Date(), todayKey = today.getFullYear() + "-" + pad(today.getMonth() + 1) + "-" + pad(today.getDate());
+    for (var i = 0; i < d.daily.time.length && daily.length < 4; i++) {
+      if (d.daily.time[i] < todayKey) continue;   // skip days already past if the file is a bit old
+      var p = d.daily.time[i].split("-"), dt = new Date(+p[0], +p[1] - 1, +p[2]);
+      var dk = CODES[d.daily.weather_code[i]] || ["", "🌡"];
+      daily.push({ label: d.daily.time[i] === todayKey ? "Today" : DAYS[dt.getDay()].substr(0, 3), icon: dk[1],
+                   hi: Math.round(d.daily.temperature_2m_max[i]), lo: Math.round(d.daily.temperature_2m_min[i]),
+                   rain: d.daily.precipitation_probability_max[i] });
+    }
+    showWeather({ temp: Math.round(c.temperature_2m), text: k[0], icon: k[1], daily: daily,
+      meta: "Feels " + Math.round(c.apparent_temperature) + "° · " + c.relative_humidity_2m + "% · " +
+            Math.round(c.wind_speed_10m) + (S.fahrenheit ? " mph" : " km/h") });
+    WEATHER_AGE = d.fetched_at ? new Date().getTime() - d.fetched_at * 1000 : 0;
+  }
+  function noWeather() {
+    if (WEATHER_OK) return;   // keep the last good weather on screen
+    $("weather").innerHTML = '<div class="desc muted">Weather unavailable</div>' +
+      '<div class="loc muted">' + esc(SETTINGS.locationName) + "</div>";
+    $("forecast").innerHTML = '<div class="empty">—</div>';
+  }
+  function refreshWeather() {
+    var S = SETTINGS;
+    WEATHER_TRY = new Date().getTime();
+    if (isHome()) return getJSON("weather.json?_=" + WEATHER_TRY, useWeather, noWeather);
+    getJSON("https://api.open-meteo.com/v1/forecast?latitude=" + S.latitude + "&longitude=" + S.longitude +
+      "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m" +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+      "&temperature_unit=" + (S.fahrenheit ? "fahrenheit" : "celsius") + "&wind_speed_unit=" + (S.fahrenheit ? "mph" : "kmh") +
+      "&timezone=auto&forecast_days=5", useWeather, noWeather);
+  }
+
+  // ---------------------------------------------------------------- location (ZIP code)
+  // Asked once, then saved on this device. Tap the town name (under the weather) to change it.
+  // Links: add ?zip=77407 to set it directly, or ?setup to bring the ZIP screen back.
+  var LOC_KEY = "prayerClockLocation";
+  function loadLoc() {
+    var s = null;
+    try { s = window.localStorage.getItem(LOC_KEY); } catch (e) {}
+    if (!s) { var m = document.cookie.match(/(?:^|; )pcloc=([^;]+)/); if (m) s = decodeURIComponent(m[1]); }
+    try { return s ? JSON.parse(s) : null; } catch (e) { return null; }
+  }
+  function saveLoc(l) {
+    var s = JSON.stringify(l);
+    try { window.localStorage.setItem(LOC_KEY, s); } catch (e) {}
+    document.cookie = "pcloc=" + encodeURIComponent(s) + "; max-age=315360000; path=/";
+  }
+  function applyLoc(l) {
+    SETTINGS.latitude = l.lat; SETTINGS.longitude = l.lon;
+    SETTINGS.locationName = l.city + ", " + l.state;
+    WEATHER_OK = 0; WEATHER_AGE = 0;
+    $("weather").innerHTML = '<div class="desc muted">Loading weather…</div><div class="loc muted">' + esc(SETTINGS.locationName) + "</div>";
+    $("forecast").innerHTML = '<div class="empty">—</div>';
+    TODAY = null;            // forces prayer times to be recalculated on the next tick
+    newDay(new Date());
+    tick();
+    refreshWeather();
+  }
+  function lookupZip(zip, ok, fail) {
+    if (!/^\d{5}$/.test(zip)) return fail("Please enter a 5-digit ZIP code.");
+    getJSON("zips/" + zip.substr(0, 2) + ".json", function (d) {
+      var r = d && d[zip];
+      if (!r) return fail("ZIP code " + zip + " wasn't found. Try a nearby ZIP code.");
+      ok({ zip: zip, lat: r[0], lon: r[1], city: r[2], state: r[3] });
+    }, function () { fail("Couldn't look up the ZIP code. Check the Wi-Fi and try again."); });
+  }
+  function openSetup() {
+    var cur = loadLoc();
+    $("zip").value = cur ? cur.zip : "";
+    $("zipMsg").innerHTML = "&nbsp;";
+    $("setup").style.display = "block";
+  }
+  function submitZip(fromTap) {
+    var zip = $("zip").value.replace(/\D/g, "");
+    if (fromTap && !unlocked) unlockAudio();   // the Save tap also turns on the adhan sound
+    $("zipMsg").innerHTML = "Looking up…";
+    lookupZip(zip, function (l) {
+      saveLoc(l);
+      try { $("zip").blur(); } catch (e) {}
+      $("setup").style.display = "none";
+      applyLoc(l);
+    }, function (msg) { $("zipMsg").innerHTML = esc(msg); });
+  }
+  function onSave(e) {
+    if (e.stopPropagation) e.stopPropagation();
+    if (e.preventDefault) e.preventDefault();
+    submitZip(true);
+  }
+  $("zipBtn").addEventListener("touchend", onSave, false);
+  $("zipBtn").addEventListener("click", function (e) { if (!("ontouchend" in document)) onSave(e); }, false);
+  $("zip").addEventListener("keydown", function (e) { if (e.keyCode === 13) submitZip(false); }, false);
+  // Taps inside the ZIP screen must not reach the page's own tap handler (it would block the keyboard).
+  $("setup").addEventListener("touchend", function (e) { if (e.stopPropagation) e.stopPropagation(); }, false);
+  $("setup").addEventListener("click", function (e) { if (e.stopPropagation) e.stopPropagation(); }, false);
 
   // ---------------------------------------------------------------- status
   function renderStatus() {
@@ -642,11 +743,18 @@ var HIJRI_TABLE = [[1447,1,2025,6,26],[1447,2,2025,7,26],[1447,3,2025,8,24],[144
     el.innerHTML = msgs.join(" · ");
   }
 
+  var START = loadLoc(), qs = window.location.search, qzip = qs.match(/[?&]zip=(\d{5})/);
+  if (START) { SETTINGS.latitude = START.lat; SETTINGS.longitude = START.lon; SETTINGS.locationName = START.city + ", " + START.state; }
   newDay(new Date());
   tick();
   setInterval(tick, 1000);
-  refreshWeather();
+  if (START) refreshWeather();
   setInterval(refreshWeather, 15 * 60000);
+  if (qzip) {
+    lookupZip(qzip[1], function (l) { saveLoc(l); applyLoc(l); }, function () { openSetup(); });
+  } else if (!START || /[?&]setup/.test(qs)) {
+    openSetup();
+  }
 })();
 </script>
 </body>
