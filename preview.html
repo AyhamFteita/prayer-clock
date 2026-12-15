@@ -38,10 +38,9 @@
   .p { -webkit-flex: 1; flex: 1; margin-right: 10px; padding: 12px 6px 14px; text-align: center;
        background: #141a22; border: 1px solid #1f2731; border-radius: 12px; }
   .p:last-child { margin-right: 0; }
-  .p .en { font-size: 22px; }
-  .p .ar { display: block; font-size: 22px; color: #8a8f98; margin-top: 2px; }
-  .p .t { font-size: 50px; font-weight: 200; line-height: 1.05; margin-top: 6px; white-space: nowrap; letter-spacing: -1px; }
-  .p .t .ap { font-size: 18px; letter-spacing: 0; margin-left: 3px; font-weight: 300; }
+  .p .en { font-size: 19px; }
+  .p .ar { display: block; font-size: 20px; color: #8a8f98; margin-top: 2px; }
+  .p .t { font-size: 32px; font-weight: 200; margin-top: 6px; white-space: nowrap; }
   .p.sunrise { background: transparent; }
   .p.sunrise .en, .p.sunrise .t { color: #8a8f98; }
   .p.passed .t, .p.passed .en { color: #6b7079; }
@@ -83,18 +82,17 @@
              font-size: 16px; text-align: center; white-space: nowrap; overflow: hidden;
              background: #d9b26f; color: #14100a; z-index: 5; }
 
+  /* Landscape has spare room below the countdowns: move that section down a bit. */
+  @media (orientation: landscape) {
+    .bottom { margin-top: 64px; }
+  }
   @media (orientation: portrait) {
     .screen { padding: 30px 26px 40px; }
     .day { padding: 4px 0; }
     .top { -webkit-flex-direction: column; flex-direction: column; }
     .weather { text-align: left; margin-top: 24px; }
-    .p .t { font-size: 38px; }
-    .p .t .ap { display: block; font-size: 16px; margin: -2px 0 0; }
-    .p .en { font-size: 18px; }
-    .p .ar { font-size: 19px; }
-    .p { margin-right: 6px; padding: 10px 2px 10px; }
-    .cd-in { font-size: 50px !important; }
-    .cd-name { font-size: 28px; }
+    .p .t { font-size: 26px; }
+    .p .en { font-size: 16px; }
     .bottom { -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-content: flex-start; align-content: flex-start; }
     .countdown { -webkit-flex: 0 0 50%; flex: 0 0 50%; margin-right: 0; margin-bottom: 22px; }
     .fc { width: 100%; }
@@ -250,10 +248,6 @@ var HIJRI_TABLE = [[1447,1,2025,6,26],[1447,2,2025,7,26],[1447,3,2025,8,24],[144
   function $(id) { return document.getElementById(id); }
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-  function tileTime(ms) {
-    var s = fmtTime(ms), i = s.indexOf(" ");
-    return i < 0 ? s : s.substr(0, i) + '<span class="ap">' + s.substr(i + 1) + "</span>";
-  }
   function fmtTime(ms) {
     var d = new Date(ms), h = d.getHours(), m = d.getMinutes();
     if (SETTINGS.clock24h) return pad(h) + ":" + pad(m);
@@ -322,7 +316,7 @@ var HIJRI_TABLE = [[1447,1,2025,6,26],[1447,2,2025,7,26],[1447,3,2025,8,24],[144
       if (p.key === "fajr" && nxt === TOMORROW_FAJR) p = TOMORROW_FAJR;
       if (p === nxt) cls += " next-p"; else if (p.ts <= ms) cls += " passed";
       html += '<div class="' + cls + '"><div class="en">' + esc(p.name) + '</div><div class="ar">' + esc(p.arabic) +
-              '</div><div class="t">' + tileTime(p.ts) + "</div></div>";
+              '</div><div class="t">' + fmtTime(p.ts) + "</div></div>";
     }
     $("prayers").innerHTML = html;
     $("cdName").innerHTML = esc(nxt === TOMORROW_FAJR ? "Fajr" : nxt.name) + '<span class="ar">' + esc(nxt.arabic) + "</span>";
