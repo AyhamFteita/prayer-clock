@@ -570,7 +570,7 @@ var HIJRI_TABLE = [[1447,1,2025,6,26],[1447,2,2025,7,26],[1447,3,2025,8,24],[144
   }
 
   // Test mode: open the page with ?test at the end of the link. Each tap (when nothing is
-  // playing) plays the adhan for the next prayer right away. The normal link is unaffected.
+  // playing) plays the Dhuhr adhan right away. The normal link is unaffected.
   var TEST_MODE = /[?&]test/.test(window.location.search);
   function onTap(e) {
     for (var n = e && e.target; n && n !== document; n = n.parentNode) {
@@ -579,12 +579,12 @@ var HIJRI_TABLE = [[1447,1,2025,6,26],[1447,2,2025,7,26],[1447,3,2025,8,24],[144
     if (!unlocked) {
       unlockAudio();
       if (e && e.preventDefault) e.preventDefault();
-      if (TEST_MODE) playAdhan(nextPrayer(new Date().getTime()).key, "TEST: " + nextPrayer(new Date().getTime()).name + " adhan playing");
+      if (TEST_MODE) playAdhan("dhuhr", "TEST: Dhuhr adhan playing");
       return;
     }
     if (TEST_MODE && !playing && !errTimer) {
       if (ctx && ctx.resume) quiet(ctx.resume());
-      return playAdhan(nextPrayer(new Date().getTime()).key, "TEST: " + nextPrayer(new Date().getTime()).name + " adhan playing");
+      return playAdhan("dhuhr", "TEST: Dhuhr adhan playing");
     }
     if (ctx && ctx.resume && ctx.state && ctx.state !== "running") quiet(ctx.resume());  // re-arm if iOS paused it
     if (playing || errTimer) stopAdhan();
