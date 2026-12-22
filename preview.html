@@ -426,6 +426,7 @@ var HIJRI_TABLE = [[1447,1,2025,6,26],[1447,2,2025,7,26],[1447,3,2025,8,24],[144
   var player = $("player"), unlocked = false, playing = false, rotation = 0;
   var AC = window.AudioContext || window.webkitAudioContext, ctx = null, source = null;
   var cache = { file: null, buffer: null, loading: null, waiters: [] };
+  var FADE_IN_SECONDS = 6;
 
   function adhanFile(key) {
     var f = SETTINGS.adhan[key];
@@ -508,7 +509,13 @@ var HIJRI_TABLE = [[1447,1,2025,6,26],[1447,2,2025,7,26],[1447,3,2025,8,24],[144
         $("playing").innerHTML = (label || "Adhan playing") + " — tap anywhere to stop";
         source = ctx.createBufferSource();
         source.buffer = buf;
-        source.connect(ctx.destination);
+        // Fade in: start quiet and rise to full volume over FADE_IN_SECONDS.
+        var gain = ctx.createGain ? ctx.createGain() : ctx.createGainNode();
+        var t0 = ctx.currentTime;
+        gain.gain.setValueAtTime(0.02, t0);
+        gain.gain.linearRampToValueAtTime(1, t0 + FADE_IN_SECONDS);
+        source.connect(gain);
+        gain.connect(ctx.destination);
         source.onended = function () { if (this === source) { source = null; showPlaying(false); } };
         startNode(source);
       });
