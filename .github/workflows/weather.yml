@@ -14,8 +14,8 @@ on:
 env:
   LAT: "29.675"
   LON: "-95.705"
-  UNIT: "fahrenheit"         # or celsius
-  WIND: "mph"                # or kmh
+  UNIT: "celsius"            # or fahrenheit
+  WIND: "kmh"                # or mph
 
 concurrency:
   group: pages
